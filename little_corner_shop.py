@@ -1,13 +1,13 @@
 from sqlalchemy import Column, ForeignKey, Integer, String, create_engine
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
-# Part 1: Setup
+
 engine = create_engine('mysql+mysqlconnector://root:password@localhost/shop')
 Base = declarative_base()
 Session = sessionmaker(bind=engine)
 session = Session()
 
-# Part 2: Define Tables
+# tables
 
 
 class User(Base):
@@ -41,52 +41,46 @@ class Order(Base):
       Integer, default=0
   )  # Bonus: Boolean/Integer representing shipped status (0 = False, 1 = True)
 
-  # Relationships back to User and Product
   user = relationship('User', back_populates='orders')
   product = relationship('Product', back_populates='orders')
 
 
-# Part 3: Create Tables
+
 Base.metadata.create_all(engine)
 print('Tables created successfully!')
 
-# Part 4: Insert Data
-# Clear out any existing dummy data if re-running the script
 session.query(Order).delete()
 session.query(User).delete()
 session.query(Product).delete()
 session.commit()
 
-# Add Users
+# users
 user1 = User(name='Alice Smith', email='alice@example.com')
 user2 = User(name='Bob Jones', email='bob@example.com')
 session.add_all([user1, user2])
 
-# Add Products
+# products
 prod1 = Product(name='Mechanical Keyboard', price=80)
 prod2 = Product(name='Gaming Mouse', price=50)
 prod3 = Product(name='USB-C Hub', price=30)
 session.add_all([prod1, prod2, prod3])
-session.commit()  # Commit to generate IDs
+session.commit()  
 
-# Add Orders (with mix of shipped status for bonus)
 order1 = Order(
     user_id=user1.id, product_id=prod1.id, quantity=1, shipped=1
-)  # Shipped
+) 
 order2 = Order(
     user_id=user1.id, product_id=prod3.id, quantity=2, shipped=0
-)  # Not shipped
+)  
 order3 = Order(
     user_id=user2.id, product_id=prod2.id, quantity=1, shipped=0
-)  # Not shipped
+) 
 order4 = Order(
     user_id=user2.id, product_id=prod3.id, quantity=3, shipped=1
-)  # Shipped
+)  
 session.add_all([order1, order2, order3, order4])
 session.commit()
 print('Data inserted successfully!\n')
-
-# Part 5: Queries
 
 print('--- 1. Retrieve All Users ---')
 users = session.query(User).all()
@@ -117,20 +111,19 @@ if target_product:
   print(f'New Price for {target_product.name}: ${target_product.price}')
 
 print('\n--- 5. Delete a User by ID ---')
-# Let's delete user2 (Bob)
+# delete user2 (Bob)
 user_to_delete = session.query(User).filter_by(name='Bob Jones').first()
 if user_to_delete:
   print(f'Deleting user: {user_to_delete.name}')
   session.delete(user_to_delete)
   session.commit()
 
-# Verify remaining users
+
 print('Remaining Users after deletion:')
 for u in session.query(User).all():
   print(f'- {u.name}')
 
 
-# Part 6: Bonus Queries
 print('\n--- Bonus 1: Query all orders that are not shipped ---')
 unshipped_orders = session.query(Order).filter_by(shipped=0).all()
 for o in unshipped_orders:
